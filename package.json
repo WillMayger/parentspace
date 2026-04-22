@@ -10,6 +10,7 @@
     "ios": "expo run:ios",
     "ios:sim": "expo run:ios",
     "prebuild": "expo prebuild",
+    "seed:sql": "node scripts/generate-seed-sql.mjs",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit"
   },
