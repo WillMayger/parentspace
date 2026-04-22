@@ -1,0 +1,2 @@
+Add feature where a uer can correct the location of a shop. might need approval on this?
+
