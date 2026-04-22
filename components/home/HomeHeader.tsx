@@ -10,7 +10,7 @@ export function HomeHeader() {
       </View>
 
       <View style={styles.pill}>
-        <Text style={styles.pillText}>Demo data</Text>
+        <Text style={styles.pillText}>Live</Text>
       </View>
     </View>
   );

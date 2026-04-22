@@ -1,7 +1,7 @@
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
-import * as FileSystem from 'expo-file-system/legacy';
 import * as Location from 'expo-location';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator,
   Animated,
@@ -14,6 +14,11 @@ import {
 import MapView, { type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { eventNames, trackEvent } from '../common/analytics';
+import {
+  createParkingLocation,
+  listParkingLocations,
+  submitParkingRating,
+} from '../common/data/parkingLocations';
 import { useUserLocation } from '../common/location/useUserLocation';
 import { colors, radii, shadows, spacing } from '../theme';
 
@@ -28,23 +33,16 @@ import { ParkingMarker } from '../components/map/ParkingMarker';
 import { PlacementMarker } from '../components/map/PlacementMarker';
 import { RecenterButton } from '../components/map/RecenterButton';
 import {
-  addSpotMock,
   findNearbyLocation,
   getSeedCoordinate,
-  getRatingDelta,
-  getStatusFromScore,
-  mockLocations,
   type LocationType,
   type ParkingLocation,
   type RatingValue,
 } from '../components/map/mockLocations';
 
-const RATINGS_NEEDED_FOR_LIVE = 3;
 const RATING_COOLDOWN_MS = 30 * 60 * 1000;
 const AD_SUPPRESSION_MS = 1500;
-const RATING_COOLDOWN_FILE_URI = FileSystem.documentDirectory
-  ? `${FileSystem.documentDirectory}rating-cooldowns.json`
-  : null;
+const RATING_COOLDOWN_STORAGE_KEY = 'parking-rating-cooldowns';
 
 function createRegion(
   coordinate: { latitude: number; longitude: number },
@@ -68,7 +66,7 @@ export default function MapScreen() {
   const markerPressInFlightRef = useRef(false);
   const hasCenteredOnUserLocationRef = useRef(false);
 
-  const [locations, setLocations] = useState<ParkingLocation[]>(mockLocations);
+  const [locations, setLocations] = useState<ParkingLocation[]>([]);
   const [mapRegion, setMapRegion] = useState<Region>(() => createRegion(getSeedCoordinate()));
   const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
   const [lastRatedByLocation, setLastRatedByLocation] = useState<
@@ -127,6 +125,34 @@ export default function MapScreen() {
   const requestedLocationId = Array.isArray(params.locationId)
     ? params.locationId[0]
     : params.locationId;
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadLocations() {
+      try {
+        const nextLocations = await listParkingLocations();
+
+        if (!isMounted) {
+          return;
+        }
+
+        setLocations(nextLocations);
+      } catch {
+        if (!isMounted) {
+          return;
+        }
+
+        setLocations([]);
+      }
+    }
+
+    loadLocations();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     Animated.spring(sheetAnimation, {
@@ -192,18 +218,12 @@ export default function MapScreen() {
     let isMounted = true;
 
     async function loadRatingCooldowns() {
-      if (!RATING_COOLDOWN_FILE_URI) {
-        return;
-      }
-
       try {
-        const fileInfo = await FileSystem.getInfoAsync(RATING_COOLDOWN_FILE_URI);
+        const raw = await AsyncStorage.getItem(RATING_COOLDOWN_STORAGE_KEY);
 
-        if (!fileInfo.exists) {
+        if (!raw) {
           return;
         }
-
-        const raw = await FileSystem.readAsStringAsync(RATING_COOLDOWN_FILE_URI);
         const parsed = JSON.parse(raw) as Record<string, unknown>;
         const restoredEntries = Object.entries(parsed).filter(
           (entry): entry is [string, number] => typeof entry[1] === 'number'
@@ -233,13 +253,9 @@ export default function MapScreen() {
 
   useEffect(() => {
     async function persistRatingCooldowns() {
-      if (!RATING_COOLDOWN_FILE_URI) {
-        return;
-      }
-
       try {
-        await FileSystem.writeAsStringAsync(
-          RATING_COOLDOWN_FILE_URI,
+        await AsyncStorage.setItem(
+          RATING_COOLDOWN_STORAGE_KEY,
           JSON.stringify(lastRatedAtByLocation)
         );
       } catch {
@@ -426,33 +442,6 @@ export default function MapScreen() {
       return;
     }
 
-    setLocations((currentLocations) =>
-      currentLocations.map((location) => {
-        if (location.id !== selectedLocationId) {
-          return location;
-        }
-
-        const baseScore = location.parentScore ?? 50;
-        const nextRatings = location.recentRatings + 1;
-        const nextScore = Math.max(
-          0,
-          Math.min(100, baseScore + getRatingDelta(rating))
-        );
-        const hasEnoughRatings = nextRatings >= RATINGS_NEEDED_FOR_LIVE;
-
-        return {
-          ...location,
-          bestTime: hasEnoughRatings ? location.bestTime ?? 'Weekday mornings' : location.bestTime,
-          parentScore: nextScore,
-          recentRatings: nextRatings,
-          status: hasEnoughRatings ? getStatusFromScore(nextScore) : 'unknown',
-          trend: hasEnoughRatings ? location.trend ?? 'Still settling down' : location.trend,
-          verificationStatus: hasEnoughRatings ? 'live' : location.verificationStatus,
-          worstTime: hasEnoughRatings ? location.worstTime ?? 'Weekend peaks' : location.worstTime,
-        };
-      })
-    );
-
     setLastRatedByLocation((current) => ({
       ...current,
       [selectedLocationId]: rating,
@@ -470,6 +459,22 @@ export default function MapScreen() {
     setAdSuppressedUntil(Date.now() + AD_SUPPRESSION_MS);
     setNow(Date.now());
     setConfirmationMessage(rating);
+
+    if (!location) {
+      return;
+    }
+
+    void submitParkingRating(location, rating)
+      .then((updatedLocation) => {
+        setLocations((currentLocations) =>
+          currentLocations.map((currentLocation) =>
+            currentLocation.id === updatedLocation.id ? updatedLocation : currentLocation
+          )
+        );
+      })
+      .catch(() => {
+        // Keep the optimistic confirmation path lightweight for now.
+      });
   }
 
   async function handleSubmitSpot() {
@@ -503,7 +508,7 @@ export default function MapScreen() {
     setIsSubmittingSpot(true);
 
     try {
-      const newLocation = await addSpotMock({
+      const newLocation = await createParkingLocation({
         latitude: draftCoordinates.latitude,
         longitude: draftCoordinates.longitude,
         name: trimmedName,

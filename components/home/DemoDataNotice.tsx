@@ -6,7 +6,7 @@ export function DemoDataNotice() {
     <View style={styles.card}>
       <Text style={styles.icon}>i</Text>
       <Text style={styles.text}>
-        This MVP uses demo parking data for now. Live reporting will be connected later.
+        Parent parking spots and ratings are now loading from Supabase, so new reports and added spots persist.
       </Text>
     </View>
   );

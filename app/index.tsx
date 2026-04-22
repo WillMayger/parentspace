@@ -1,7 +1,9 @@
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { eventNames, trackEvent } from '../common/analytics';
+import { listParkingLocations } from '../common/data/parkingLocations';
 import { useUserLocation } from '../common/location/useUserLocation';
 import { colors, opacity, spacing } from '../theme';
 
@@ -11,11 +13,40 @@ import { NearbyHighlightCard } from '../components/home/NearbyHighlightCard';
 import { NearbySummaryHeroCard } from '../components/home/NearbySummaryHeroCard';
 import { QuickActionsSection } from '../components/home/QuickActionsSection';
 import { buildHomeSummary } from '../components/home/homeData';
+import type { ParkingLocation } from '../components/map/mockLocations';
 
 export default function HomeScreen() {
   const router = useRouter();
   const userLocation = useUserLocation();
-  const homeSummary = buildHomeSummary(undefined, userLocation.coordinate);
+  const [locations, setLocations] = useState<ParkingLocation[]>([]);
+  const [isLoadingLocations, setIsLoadingLocations] = useState(true);
+  const homeSummary = buildHomeSummary(locations, userLocation.coordinate);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadLocations() {
+      try {
+        const nextLocations = await listParkingLocations();
+
+        if (!isMounted) {
+          return;
+        }
+
+        setLocations(nextLocations);
+      } finally {
+        if (isMounted) {
+          setIsLoadingLocations(false);
+        }
+      }
+    }
+
+    loadLocations();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   function openMap() {
     trackEvent(eventNames.buttonTapped, {
@@ -96,6 +127,15 @@ export default function HomeScreen() {
 
         <DemoDataNotice />
       </ScrollView>
+
+      {isLoadingLocations ? (
+        <View pointerEvents="none" style={styles.loadingOverlay}>
+          <View style={styles.loadingCard}>
+            <ActivityIndicator color={colors.text.primary} />
+            <Text style={styles.loadingText}>Loading nearby spots...</Text>
+          </View>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -104,6 +144,24 @@ const styles = StyleSheet.create({
   safeArea: {
     backgroundColor: colors.background.app,
     flex: 1,
+  },
+  loadingOverlay: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...StyleSheet.absoluteFillObject,
+  },
+  loadingCard: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderRadius: 20,
+    gap: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+  },
+  loadingText: {
+    color: colors.text.secondary,
+    fontSize: 14,
+    fontWeight: '600',
   },
   content: {
     gap: 18,

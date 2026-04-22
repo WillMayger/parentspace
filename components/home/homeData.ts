@@ -2,7 +2,6 @@ import {
   getDistanceMeters,
   getSeedCoordinate,
   getStatusLabel,
-  mockLocations,
   type ParkingLocation,
   type ParkingStatus,
 } from '../map/mockLocations';
@@ -63,7 +62,7 @@ function getFallbackLocations(locations: ParkingLocation[]) {
 }
 
 export function buildHomeSummary(
-  locations: ParkingLocation[] = mockLocations,
+  locations: ParkingLocation[],
   coordinate?: Coordinate | null
 ): HomeSummary {
   const sourceLocations = locations;
