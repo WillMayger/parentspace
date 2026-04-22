@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "poc-app",
+    "slug": "poc-app",
+    "scheme": "pocapp",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your location so we can show the closest parent parking spots."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "ios": {
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Allow $(PRODUCT_NAME) to use your location so we can show the closest parent parking spots."
+      },
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mwxyz.poc-app"
+    },
+    "android": {
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
