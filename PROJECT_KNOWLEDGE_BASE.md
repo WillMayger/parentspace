@@ -1,12 +1,12 @@
 # Project Knowledge Base
 
-Use this file as the first-stop project context for future work on `poc-app`.
+Use this file as the first-stop project context for future work on `ParentSpace`.
 
 It is intentionally practical rather than exhaustive: it focuses on product intent, implemented architecture, core flows, current data model, and known constraints so new prompts do not need a full repo rediscovery pass.
 
 ## Product Summary
 
-`poc-app` is a map-first mobile app for helping parents understand whether parent-and-child parking spaces are likely to be available at nearby supermarkets.
+`ParentSpace` is a map-first mobile app for helping parents understand whether parent-and-child parking spaces are likely to be available at nearby supermarkets.
 
 The core user questions are:
 

@@ -1,6 +1,8 @@
-# poc-app
+# ParentSpace
 
-Minimal Expo React Native app scaffolded with:
+ParentSpace is an Expo React Native app for helping parents quickly judge whether nearby parent-and-child parking spaces are likely to be available.
+
+Current stack:
 
 - Expo SDK 55
 - Expo Router for file-based navigation

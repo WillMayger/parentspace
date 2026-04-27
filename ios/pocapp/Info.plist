@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>poc-app</string>
+	<string>ParentSpace</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -27,8 +27,8 @@
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>pocapp</string>
-				<string>com.mwxyz.poc-app</string>
+				<string>parentspace</string>
+				<string>com.mwxyz.parentspace</string>
 			</array>
 		</dict>
 	</array>

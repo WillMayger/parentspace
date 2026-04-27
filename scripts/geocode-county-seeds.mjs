@@ -71,7 +71,7 @@ async function geocode(query) {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const response = await fetch(url, {
       headers: {
-        'User-Agent': 'poc-app-seed-fixer/1.0 (seed correction)',
+        'User-Agent': 'parentspace-seed-fixer/1.0 (seed correction)',
         Accept: 'application/json',
       },
     })

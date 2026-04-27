@@ -17,12 +17,12 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		13B07F961A680F5B00A75B9A /* pocapp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = pocapp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		13B07F961A680F5B00A75B9A /* ParentSpace.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ParentSpace.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = pocapp/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = pocapp/Info.plist; sourceTree = "<group>"; };
 		21BAB42EE2A60DCA54721D4F /* libPods-pocapp.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-pocapp.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		84BF670BEF195A91B991822E /* Pods-pocapp.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-pocapp.debug.xcconfig"; path = "Target Support Files/Pods-pocapp/Pods-pocapp.debug.xcconfig"; sourceTree = "<group>"; };
-		A09F8143C163D99A49CD3FA0 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = pocapp/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A09F8143C163D99A49CD3FA0 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = pocapp/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A3110098361948EA61210249 /* Pods-pocapp.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-pocapp.release.xcconfig"; path = "Target Support Files/Pods-pocapp/Pods-pocapp.release.xcconfig"; sourceTree = "<group>"; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = pocapp/SplashScreen.storyboard; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
@@ -108,7 +108,7 @@
 		83CBBA001A601CBA00E9B192 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				13B07F961A680F5B00A75B9A /* pocapp.app */,
+				13B07F961A680F5B00A75B9A /* ParentSpace.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -128,7 +128,6 @@
 				84BF670BEF195A91B991822E /* Pods-pocapp.debug.xcconfig */,
 				A3110098361948EA61210249 /* Pods-pocapp.release.xcconfig */,
 			);
-			name = Pods;
 			path = Pods;
 			sourceTree = "<group>";
 		};
@@ -154,7 +153,7 @@
 			);
 			name = pocapp;
 			productName = pocapp;
-			productReference = 13B07F961A680F5B00A75B9A /* pocapp.app */;
+			productReference = 13B07F961A680F5B00A75B9A /* ParentSpace.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -345,6 +344,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = pocapp/pocapp.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = BY6TQ6QYYZ;
 				ENABLE_BITCODE = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
@@ -363,8 +363,8 @@
 					"-lc++",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.mwxyz.poc-app";
-				PRODUCT_NAME = pocapp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mwxyz.parentspace;
+				PRODUCT_NAME = ParentSpace;
 				SWIFT_OBJC_BRIDGING_HEADER = "pocapp/pocapp-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -381,6 +381,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = pocapp/pocapp.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = BY6TQ6QYYZ;
 				INFOPLIST_FILE = pocapp/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -394,8 +395,8 @@
 					"-lc++",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.mwxyz.poc-app";
-				PRODUCT_NAME = pocapp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mwxyz.parentspace;
+				PRODUCT_NAME = ParentSpace;
 				SWIFT_OBJC_BRIDGING_HEADER = "pocapp/pocapp-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";

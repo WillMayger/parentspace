@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "poc-app",
-    "slug": "poc-app",
-    "scheme": "pocapp",
+    "name": "ParentSpace",
+    "slug": "parent-space",
+    "scheme": "parentspace",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -23,13 +23,22 @@
         "NSLocationWhenInUseUsageDescription": "Allow $(PRODUCT_NAME) to use your location so we can show the closest parent parking spots."
       },
       "supportsTablet": true,
-      "bundleIdentifier": "com.mwxyz.poc-app"
+      "bundleIdentifier": "com.mwxyz.parentspace"
     },
     "android": {
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
     },
     "web": {
       "bundler": "metro"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "5d609156-b8ec-4a93-a3bc-9afe207c1a3f"
+      }
     }
   }
 }
