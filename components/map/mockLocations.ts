@@ -21,6 +21,7 @@ export type ParkingLocation = {
 };
 
 export type RatingValue = 'fine' | 'some_abuse' | 'chaos';
+export type LocationFlagReason = 'wrong_location' | 'no_parent_parking';
 export type AddSpotInput = {
   latitude: number;
   longitude: number;

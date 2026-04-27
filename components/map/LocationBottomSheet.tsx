@@ -1,11 +1,12 @@
-import { Animated, PanResponder, StyleSheet, Text, View } from 'react-native';
-import { useMemo, useRef } from 'react';
+import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { colors, radii, shadows } from '../../theme';
 
 import {
   getScoreText,
   getStatusLabel,
   getSummaryFromStatus,
+  type LocationFlagReason,
   type ParkingLocation,
   type RatingValue,
 } from './mockLocations';
@@ -21,7 +22,12 @@ type LocationBottomSheetProps = {
   ratingDisabled?: boolean;
   location: ParkingLocation | null;
   onClose: () => void;
+  onReportLocation: (reason: LocationFlagReason) => void;
   onRate: (rating: RatingValue) => void;
+  reportConfirmationReason?: LocationFlagReason | null;
+  reportDisabled?: boolean;
+  reportDisabledMessage?: string | null;
+  reportSubmitting?: boolean;
   selectedRating: RatingValue | null;
 };
 
@@ -34,10 +40,16 @@ export function LocationBottomSheet({
   ratingCooldownMessage,
   ratingDisabled = false,
   onClose,
+  onReportLocation,
   onRate,
+  reportConfirmationReason,
+  reportDisabled = false,
+  reportDisabledMessage,
+  reportSubmitting = false,
   selectedRating,
 }: LocationBottomSheetProps) {
   const dragY = useRef(new Animated.Value(0)).current;
+  const [showReportOptions, setShowReportOptions] = useState(false);
 
   const translateY = useMemo(
     () =>
@@ -99,6 +111,12 @@ export function LocationBottomSheet({
     [dragY, onClose]
   );
 
+  useEffect(() => {
+    if (!location) {
+      setShowReportOptions(false);
+    }
+  }, [location]);
+
   return (
     <Animated.View
       pointerEvents={location ? 'auto' : 'none'}
@@ -112,7 +130,7 @@ export function LocationBottomSheet({
       ]}
     >
       {location ? (
-        <View style={[styles.sheet, { paddingBottom: bottomInset + 12 }]}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(bottomInset, 8) }]}>
           <View {...panResponder.panHandlers} style={styles.dragHandleArea}>
             <View style={styles.handle} />
           </View>
@@ -169,6 +187,54 @@ export function LocationBottomSheet({
             onRate={onRate}
             selectedRating={selectedRating}
           />
+
+          <View style={styles.reportSection}>
+            <Pressable
+              disabled={reportSubmitting || reportDisabled}
+              onPress={() => setShowReportOptions((current) => !current)}
+              style={({ pressed }) => [
+                styles.reportTrigger,
+                pressed ? styles.pressed : null,
+                reportSubmitting || reportDisabled ? styles.reportButtonDisabled : null,
+              ]}
+            >
+              <Text style={styles.reportTriggerText}>Report this location</Text>
+            </Pressable>
+
+            {showReportOptions && !reportDisabled ? (
+              <View style={styles.reportActions}>
+                <Pressable
+                  disabled={reportSubmitting}
+                  onPress={() => onReportLocation('wrong_location')}
+                  style={({ pressed }) => [
+                    styles.reportButton,
+                    pressed ? styles.pressed : null,
+                    reportSubmitting ? styles.reportButtonDisabled : null,
+                  ]}
+                >
+                  <Text style={styles.reportButtonText}>Wrong location</Text>
+                </Pressable>
+
+                <Pressable
+                  disabled={reportSubmitting}
+                  onPress={() => onReportLocation('no_parent_parking')}
+                  style={({ pressed }) => [
+                    styles.reportButton,
+                    pressed ? styles.pressed : null,
+                    reportSubmitting ? styles.reportButtonDisabled : null,
+                  ]}
+                >
+                  <Text style={styles.reportButtonText}>No parent parking</Text>
+                </Pressable>
+              </View>
+            ) : null}
+
+            {reportConfirmationReason ? (
+              <Text style={styles.reportConfirmation}>Thanks, your report was sent.</Text>
+            ) : reportDisabledMessage ? (
+              <Text style={styles.reportConfirmation}>{reportDisabledMessage}</Text>
+            ) : null}
+          </View>
         </View>
       ) : null}
     </Animated.View>
@@ -195,14 +261,14 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radii.sheet,
     borderTopRightRadius: radii.sheet,
     minHeight: 236,
-    paddingHorizontal: 20,
-    paddingTop: 6,
+    paddingHorizontal: 18,
+    paddingTop: 8,
     ...shadows.sheet,
   },
   dragHandleArea: {
     alignItems: 'center',
-    paddingBottom: 6,
-    paddingTop: 4,
+    paddingBottom: 10,
+    paddingTop: 2,
   },
   handle: {
     alignSelf: 'center',
@@ -218,7 +284,7 @@ const styles = StyleSheet.create({
   },
   titleWrap: {
     flex: 1,
-    marginRight: 12,
+    marginRight: 14,
   },
   storeName: {
     color: colors.text.primary,
@@ -243,7 +309,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   summaryBlock: {
-    marginTop: 14,
+    marginTop: 18,
   },
   summaryText: {
     color: colors.text.primary,
@@ -253,8 +319,8 @@ const styles = StyleSheet.create({
   },
   metricRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 14,
+    gap: 12,
+    marginTop: 16,
   },
   metricCard: {
     backgroundColor: colors.background.subtle,
@@ -281,15 +347,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    marginTop: 16,
+    marginTop: 18,
   },
   infoChip: {
     backgroundColor: colors.background.subtle,
     borderRadius: radii.md,
     minWidth: 88,
     opacity: 0.92,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
   },
   infoChipLabel: {
     color: colors.text.muted,
@@ -303,5 +369,64 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: 16,
     marginTop: 3,
+  },
+  reportSection: {
+    alignItems: 'flex-start',
+    borderTopColor: colors.border.subtle,
+    borderTopWidth: 1,
+    marginTop: 20,
+    paddingBottom: 2,
+    paddingTop: 16,
+  },
+  reportTrigger: {
+    alignItems: 'center',
+    backgroundColor: colors.background.subtle,
+    borderColor: colors.border.subtle,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 30,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  reportTriggerText: {
+    color: colors.text.muted,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  reportActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 10,
+  },
+  reportButton: {
+    alignItems: 'center',
+    backgroundColor: colors.surface.mutedAlt,
+    borderColor: colors.border.subtle,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    flex: 0,
+    justifyContent: 'center',
+    minHeight: 30,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  reportButtonDisabled: {
+    opacity: 0.45,
+  },
+  reportButtonText: {
+    color: colors.text.muted,
+    fontSize: 12,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  reportConfirmation: {
+    color: colors.text.secondary,
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 6,
+  },
+  pressed: {
+    opacity: 0.72,
   },
 });

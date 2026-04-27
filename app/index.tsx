@@ -7,7 +7,6 @@ import { listParkingLocations } from '../common/data/parkingLocations';
 import { useUserLocation } from '../common/location/useUserLocation';
 import { colors, opacity, spacing } from '../theme';
 
-import { DemoDataNotice } from '../components/home/DemoDataNotice';
 import { HomeHeader } from '../components/home/HomeHeader';
 import { NearbyHighlightCard } from '../components/home/NearbyHighlightCard';
 import { NearbySummaryHeroCard } from '../components/home/NearbySummaryHeroCard';
@@ -56,6 +55,17 @@ export default function HomeScreen() {
     router.push('/map');
   }
 
+  function openMapToAddMissingLocation() {
+    trackEvent(eventNames.buttonTapped, {
+      button_name: 'home_add_missing_location',
+      source: 'home_nearby_empty_state',
+    });
+    router.push({
+      pathname: '/map',
+      params: { startAdd: '1' },
+    });
+  }
+
   function openMapForLocation(locationId: string) {
     const location = homeSummary.nearbyHighlights.find((highlight) => highlight.id === locationId);
 
@@ -80,35 +90,58 @@ export default function HomeScreen() {
         <HomeHeader />
 
         <View style={styles.heroWrap}>
-          <NearbySummaryHeroCard onOpenMap={openMap} summary={homeSummary} />
+          <NearbySummaryHeroCard
+            onAddMissingLocation={openMapToAddMissingLocation}
+            onOpenMap={openMap}
+            summary={homeSummary}
+          />
         </View>
 
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>What&apos;s nearby</Text>
 
-            <Pressable
-              onPress={() => {
-                trackEvent(eventNames.buttonTapped, {
-                  button_name: 'home_see_it_on_map',
-                  source: 'home_whats_nearby',
-                });
-                router.push('/map');
-              }}
-              style={({ pressed }) => (pressed ? styles.pressed : null)}
-            >
-              <Text style={styles.sectionAction}>See it on the map</Text>
-            </Pressable>
+            {homeSummary.hasNearbyResults ? (
+              <Pressable
+                onPress={() => {
+                  trackEvent(eventNames.buttonTapped, {
+                    button_name: 'home_see_it_on_map',
+                    source: 'home_whats_nearby',
+                  });
+                  router.push('/map');
+                }}
+                style={({ pressed }) => (pressed ? styles.pressed : null)}
+              >
+                <Text style={styles.sectionAction}>See it on the map</Text>
+              </Pressable>
+            ) : null}
           </View>
 
           <View style={styles.highlightList}>
-            {homeSummary.nearbyHighlights.map((highlight) => (
-              <NearbyHighlightCard
-                highlight={highlight}
-                key={highlight.id}
-                onPress={openMapForLocation}
-              />
-            ))}
+            {homeSummary.hasNearbyResults ? (
+              homeSummary.nearbyHighlights.map((highlight) => (
+                <NearbyHighlightCard
+                  highlight={highlight}
+                  key={highlight.id}
+                  onPress={openMapForLocation}
+                />
+              ))
+            ) : (
+              <View style={styles.emptyStateCard}>
+                <Text style={styles.emptyStateTitle}>No nearby spots yet</Text>
+                <Text style={styles.emptyStateBody}>
+                  We only show places within 20 miles. If something nearby is missing, add it to
+                  help the next parent.
+                </Text>
+
+                <Pressable
+                  onPress={openMapToAddMissingLocation}
+                  style={({ pressed }) => [styles.emptyStateButton, pressed ? styles.pressed : null]}
+                >
+                  <Text style={styles.emptyStateButtonText}>Add a missing location</Text>
+                </Pressable>
+              </View>
+            )}
           </View>
         </View>
 
@@ -125,7 +158,6 @@ export default function HomeScreen() {
           />
         </View>
 
-        <DemoDataNotice />
       </ScrollView>
 
       {isLoadingLocations ? (
@@ -196,6 +228,41 @@ const styles = StyleSheet.create({
   },
   highlightList: {
     gap: 16,
+  },
+  emptyStateCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.76)',
+    borderColor: colors.border.subtle,
+    borderRadius: 18,
+    borderWidth: 1,
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  emptyStateTitle: {
+    color: colors.text.primary,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  emptyStateBody: {
+    color: colors.text.secondary,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  emptyStateButton: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: colors.text.primary,
+    borderRadius: 12,
+    justifyContent: 'center',
+    marginTop: 4,
+    minHeight: 42,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  emptyStateButtonText: {
+    color: colors.text.inverse,
+    fontSize: 14,
+    fontWeight: '700',
   },
   pressed: {
     opacity: opacity.pressed,

@@ -3,11 +3,14 @@ import {
   getRatingDelta,
   getStatusFromScore,
   type AddSpotInput,
+  type LocationFlagReason,
   type ParkingLocation,
   type RatingValue,
 } from '../../components/map/mockLocations'
 
 type ParkingLocationRow = Database['public']['Tables']['parking_locations']['Row']
+type ParkingLocationFlagTotalRow = Database['public']['Views']['parking_location_flag_totals']['Row']
+const HIDE_LOCATION_FLAG_THRESHOLD = 3
 
 function mapLocationRow(row: ParkingLocationRow): ParkingLocation {
   return {
@@ -39,7 +42,28 @@ export async function listParkingLocations(): Promise<ParkingLocation[]> {
     throw error
   }
 
-  return (data ?? []).map(mapLocationRow)
+  let hiddenLocationIds = new Set<string>()
+
+  const { data: flagTotals } = await supabase
+    .from('parking_location_flag_totals')
+    .select('location_id, reason, flag_count')
+
+  if (flagTotals) {
+    hiddenLocationIds = new Set(
+      flagTotals
+        .filter(
+          (row: ParkingLocationFlagTotalRow) =>
+            row.location_id &&
+            row.reason &&
+            (row.flag_count ?? 0) >= HIDE_LOCATION_FLAG_THRESHOLD
+        )
+        .map((row) => row.location_id as string)
+    )
+  }
+
+  return (data ?? [])
+    .filter((row) => !hiddenLocationIds.has(row.id))
+    .map(mapLocationRow)
 }
 
 export async function createParkingLocation(input: AddSpotInput): Promise<ParkingLocation> {
@@ -104,4 +128,18 @@ export async function submitParkingRating(
   }
 
   return mapLocationRow(data)
+}
+
+export async function reportParkingLocation(
+  locationId: string,
+  reason: LocationFlagReason
+): Promise<void> {
+  const { error } = await supabase.from('parking_location_flags').insert({
+    location_id: locationId,
+    reason,
+  })
+
+  if (error) {
+    throw error
+  }
 }

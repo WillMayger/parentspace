@@ -14,6 +14,7 @@ export const eventNames = {
   addSpotTypeSelected: 'add_spot_type_selected',
   addSpotUseLocationTapped: 'add_spot_use_location_tapped',
   buttonTapped: 'button_tapped',
+  locationFlagSubmitted: 'location_flag_submitted',
   mapBackTapped: 'map_back_tapped',
   mapRecenterTapped: 'map_recenter_tapped',
   markerTapped: 'marker_tapped',

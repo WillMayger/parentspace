@@ -18,6 +18,7 @@ export type Json =
 export type Database = {
   public: {
     Enums: {
+      location_flag_reason: 'wrong_location' | 'no_parent_parking'
       location_type: 'supermarket' | 'retail_park' | 'other'
       parking_status: 'good' | 'mixed' | 'bad' | 'unknown'
       rating_value: 'fine' | 'some_abuse' | 'chaos'
@@ -81,6 +82,35 @@ export type Database = {
         }
         Relationships: []
       }
+      parking_location_flags: {
+        Row: {
+          created_at: string
+          id: string
+          location_id: string
+          reason: Database['public']['Enums']['location_flag_reason']
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          location_id: string
+          reason: Database['public']['Enums']['location_flag_reason']
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          location_id?: string
+          reason?: Database['public']['Enums']['location_flag_reason']
+        }
+        Relationships: [
+          {
+            columns: ['location_id']
+            foreignKeyName: 'parking_location_flags_location_id_fkey'
+            isOneToOne: false
+            referencedColumns: ['id']
+            referencedRelation: 'parking_locations'
+          },
+        ]
+      }
       parking_ratings: {
         Row: {
           created_at: string
@@ -112,7 +142,14 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      parking_location_flag_totals: {
+        Row: {
+          flag_count: number | null
+          location_id: string | null
+          reason: Database['public']['Enums']['location_flag_reason'] | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       [_ in never]: never

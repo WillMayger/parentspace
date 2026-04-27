@@ -4,15 +4,33 @@ import { getScoreTone, type HomeSummary } from './homeData';
 import { colors, opacity, radii, shadows } from '../../theme';
 
 type NearbySummaryHeroCardProps = {
+  onAddMissingLocation: () => void;
   onOpenMap: () => void;
   summary: HomeSummary;
 };
 
 export function NearbySummaryHeroCard({
+  onAddMissingLocation,
   onOpenMap,
   summary,
 }: NearbySummaryHeroCardProps) {
   const scoreTone = getScoreTone(summary.nearbyScore);
+
+  if (!summary.hasNearbyResults) {
+    return (
+      <View style={styles.card}>
+        <Text style={styles.headline}>{summary.headline}</Text>
+        <Text style={styles.body}>{summary.summaryText}</Text>
+
+        <Pressable
+          onPress={onAddMissingLocation}
+          style={({ pressed }) => [styles.cta, pressed ? styles.pressed : null]}
+        >
+          <Text style={styles.ctaText}>Add a missing location</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.card}>

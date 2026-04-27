@@ -14,9 +14,11 @@ import {
 import MapView, { type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { eventNames, trackEvent } from '../common/analytics';
+import { isAdsEnabled } from '../common/config/featureFlags';
 import {
   createParkingLocation,
   listParkingLocations,
+  reportParkingLocation,
   submitParkingRating,
 } from '../common/data/parkingLocations';
 import { useUserLocation } from '../common/location/useUserLocation';
@@ -35,6 +37,7 @@ import { RecenterButton } from '../components/map/RecenterButton';
 import {
   findNearbyLocation,
   getSeedCoordinate,
+  type LocationFlagReason,
   type LocationType,
   type ParkingLocation,
   type RatingValue,
@@ -43,6 +46,7 @@ import {
 const RATING_COOLDOWN_MS = 30 * 60 * 1000;
 const AD_SUPPRESSION_MS = 1500;
 const RATING_COOLDOWN_STORAGE_KEY = 'parking-rating-cooldowns';
+const REPORTED_LOCATION_IDS_STORAGE_KEY = 'parking-reported-location-ids';
 
 function createRegion(
   coordinate: { latitude: number; longitude: number },
@@ -57,7 +61,7 @@ function createRegion(
 }
 
 export default function MapScreen() {
-  const params = useLocalSearchParams<{ locationId?: string | string[] }>();
+  const params = useLocalSearchParams<{ locationId?: string | string[]; startAdd?: string | string[] }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const userLocation = useUserLocation();
@@ -65,6 +69,7 @@ export default function MapScreen() {
   const sheetAnimation = useRef(new Animated.Value(0)).current;
   const markerPressInFlightRef = useRef(false);
   const hasCenteredOnUserLocationRef = useRef(false);
+  const hasStartedAddFlowFromParamsRef = useRef(false);
 
   const [locations, setLocations] = useState<ParkingLocation[]>([]);
   const [mapRegion, setMapRegion] = useState<Region>(() => createRegion(getSeedCoordinate()));
@@ -76,6 +81,7 @@ export default function MapScreen() {
     Partial<Record<string, number>>
   >({});
   const [confirmationMessage, setConfirmationMessage] = useState<RatingValue | null>(null);
+  const [reportConfirmationReason, setReportConfirmationReason] = useState<LocationFlagReason | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [adSuppressedUntil, setAdSuppressedUntil] = useState(0);
@@ -92,9 +98,11 @@ export default function MapScreen() {
     name?: string;
   }>({});
   const [isSubmittingSpot, setIsSubmittingSpot] = useState(false);
+  const [isSubmittingFlag, setIsSubmittingFlag] = useState(false);
+  const [reportedLocationIds, setReportedLocationIds] = useState<string[]>([]);
 
   const addFlowActive = addStage === 'placement' || addStage === 'details';
-  const adReservedHeight = AD_BANNER_BASE_HEIGHT + insets.bottom;
+  const adReservedHeight = isAdsEnabled() ? AD_BANNER_BASE_HEIGHT + insets.bottom : 0;
   const isAdSuppressed = addStage !== null || Date.now() < adSuppressedUntil;
 
   const selectedLocation = useMemo(
@@ -122,9 +130,16 @@ export default function MapScreen() {
   const selectedLocationCooldownMessage = selectedLocationRatingDisabled
     ? `You can rate this spot again in ${formatCooldown(selectedLocationCooldownRemaining)}.`
     : null;
+  const selectedLocationAlreadyReported = selectedLocation
+    ? reportedLocationIds.includes(selectedLocation.id)
+    : false;
+  const selectedLocationReportDisabledMessage = selectedLocationAlreadyReported
+    ? 'You’ve already reported this location.'
+    : null;
   const requestedLocationId = Array.isArray(params.locationId)
     ? params.locationId[0]
     : params.locationId;
+  const startAddRequested = Array.isArray(params.startAdd) ? params.startAdd[0] : params.startAdd;
 
   useEffect(() => {
     let isMounted = true;
@@ -155,6 +170,34 @@ export default function MapScreen() {
   }, []);
 
   useEffect(() => {
+    let isMounted = true;
+
+    async function loadReportState() {
+      const storedReportedLocationIds = await AsyncStorage.getItem(
+        REPORTED_LOCATION_IDS_STORAGE_KEY
+      );
+
+      if (!isMounted) {
+        return;
+      }
+
+      if (storedReportedLocationIds) {
+        try {
+          setReportedLocationIds(JSON.parse(storedReportedLocationIds) as string[]);
+        } catch {
+          setReportedLocationIds([]);
+        }
+      }
+    }
+
+    void loadReportState();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
     Animated.spring(sheetAnimation, {
       damping: 18,
       mass: 0.9,
@@ -166,6 +209,7 @@ export default function MapScreen() {
 
   useEffect(() => {
     setConfirmationMessage(null);
+    setReportConfirmationReason(null);
   }, [selectedLocationId]);
 
   useEffect(() => {
@@ -193,6 +237,22 @@ export default function MapScreen() {
     setMapRegion(userRegion);
     mapRef.current?.animateToRegion(userRegion, 250);
   }, [userLocation.coordinate]);
+
+  useEffect(() => {
+    if (startAddRequested !== '1' || hasStartedAddFlowFromParamsRef.current) {
+      return;
+    }
+
+    hasStartedAddFlowFromParamsRef.current = true;
+    setSelectedLocationId(null);
+    setConfirmationMessage(null);
+    setDraftErrors({});
+    setDraftCoordinates({
+      latitude: mapRegion.latitude,
+      longitude: mapRegion.longitude,
+    });
+    setAddStage('placement');
+  }, [mapRegion.latitude, mapRegion.longitude, startAddRequested]);
 
   useEffect(() => {
     if (!requestedLocationId || addFlowActive || addStage === 'success') {
@@ -424,6 +484,44 @@ export default function MapScreen() {
     setSelectedLocationId(null);
   }
 
+  async function handleReportLocation(reason: LocationFlagReason) {
+    if (!selectedLocation || reportedLocationIds.includes(selectedLocation.id)) {
+      return;
+    }
+
+    setIsSubmittingFlag(true);
+
+    try {
+      const nextReportedLocationIds = reportedLocationIds.includes(selectedLocation.id)
+        ? reportedLocationIds
+        : [...reportedLocationIds, selectedLocation.id]
+
+      setReportedLocationIds(nextReportedLocationIds);
+      await AsyncStorage.setItem(
+        REPORTED_LOCATION_IDS_STORAGE_KEY,
+        JSON.stringify(nextReportedLocationIds)
+      );
+      await reportParkingLocation(selectedLocation.id, reason);
+      trackEvent(eventNames.locationFlagSubmitted, {
+        location_id: selectedLocation.id,
+        location_name: selectedLocation.name,
+        reason,
+      });
+      setReportConfirmationReason(reason);
+
+      const refreshedLocations = await listParkingLocations();
+      setLocations(refreshedLocations);
+
+      if (!refreshedLocations.some((location) => location.id === selectedLocation.id)) {
+        setSelectedLocationId(null);
+      }
+    } catch {
+      // Keep the reporting flow lightweight even if the backend schema is mid-migration.
+    } finally {
+      setIsSubmittingFlag(false);
+    }
+  }
+
   function handleRate(rating: RatingValue) {
     if (!selectedLocationId) {
       return;
@@ -601,9 +699,14 @@ export default function MapScreen() {
         confirmation={confirmationMessage}
         location={addStage ? null : selectedLocation}
         onClose={handleCloseSheet}
+        onReportLocation={handleReportLocation}
         onRate={handleRate}
         ratingCooldownMessage={selectedLocationCooldownMessage}
         ratingDisabled={selectedLocationRatingDisabled}
+        reportConfirmationReason={reportConfirmationReason}
+        reportDisabled={selectedLocationAlreadyReported}
+        reportDisabledMessage={selectedLocationReportDisabledMessage}
+        reportSubmitting={isSubmittingFlag}
         selectedRating={selectedLocation ? lastRatedByLocation[selectedLocation.id] ?? null : null}
       />
 
@@ -661,7 +764,7 @@ export default function MapScreen() {
         />
       ) : null}
 
-      <AdBanner bottomInset={insets.bottom} hidden={isAdSuppressed} />
+      {isAdsEnabled() ? <AdBanner bottomInset={insets.bottom} hidden={isAdSuppressed} /> : null}
 
       {!mapReady ? (
         <View pointerEvents="none" style={styles.loadingOverlay}>

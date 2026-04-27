@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { isAdsEnabled } from '../../common/config/featureFlags';
 import { colors } from '../../theme';
 
 type AdBannerProps = {
@@ -9,6 +10,10 @@ type AdBannerProps = {
 export const AD_BANNER_BASE_HEIGHT = 72;
 
 export function AdBanner({ bottomInset, hidden = false }: AdBannerProps) {
+  if (!isAdsEnabled()) {
+    return null;
+  }
+
   const shouldRenderPlaceholder = !hidden;
   const totalHeight = AD_BANNER_BASE_HEIGHT + bottomInset;
 

@@ -25,6 +25,7 @@ export type HomeSummary = {
     parentScore: number;
     text: string;
   };
+  hasNearbyResults: boolean;
   headline: string;
   nearbyHighlights: HomeHighlight[];
   nearbyScore: number;
@@ -36,6 +37,10 @@ export type HomeSummary = {
     text: string;
   };
 };
+
+const NEARBY_RADIUS_MILES = 20;
+const METERS_PER_MILE = 1609.344;
+const NEARBY_RADIUS_METERS = NEARBY_RADIUS_MILES * METERS_PER_MILE;
 
 function getHighlightSummary(location: ParkingLocation): string {
   if (location.status === 'unknown') {
@@ -57,10 +62,6 @@ function getHeadline(): string {
   return 'Hit and miss for parent spaces nearby';
 }
 
-function getFallbackLocations(locations: ParkingLocation[]) {
-  return locations.slice(0, 5);
-}
-
 export function buildHomeSummary(
   locations: ParkingLocation[],
   coordinate?: Coordinate | null
@@ -71,12 +72,12 @@ export function buildHomeSummary(
     sourceLocations.length === 0
       ? []
       : [...sourceLocations]
+          .filter((location) => getDistanceMeters(origin, location) <= NEARBY_RADIUS_METERS)
           .sort((a, b) => getDistanceMeters(origin, a) - getDistanceMeters(origin, b))
           .slice(0, 5);
 
-  const safeNearbyLocations =
-    nearbyLocations.length > 0 ? nearbyLocations : getFallbackLocations(sourceLocations);
-  const nearbyHighlights = safeNearbyLocations.slice(0, 3).map((location) => ({
+  const hasNearbyResults = nearbyLocations.length > 0;
+  const nearbyHighlights = nearbyLocations.slice(0, 3).map((location) => ({
     id: location.id,
     name: location.name,
     parentScore: location.parentScore ?? 0,
@@ -86,18 +87,39 @@ export function buildHomeSummary(
   }));
 
   const nearbyScore = Math.round(
-    safeNearbyLocations.reduce((sum, location) => sum + (location.parentScore ?? 0), 0) /
-      Math.max(safeNearbyLocations.length, 1)
+    nearbyLocations.reduce((sum, location) => sum + (location.parentScore ?? 0), 0) /
+      Math.max(nearbyLocations.length, 1)
   );
 
   const bestLocation =
-    [...safeNearbyLocations].sort((a, b) => (b.parentScore ?? 0) - (a.parentScore ?? 0))[0] ??
-    sourceLocations[0];
+    [...nearbyLocations].sort((a, b) => (b.parentScore ?? 0) - (a.parentScore ?? 0))[0] ?? null;
   const worstLocation =
-    [...safeNearbyLocations].sort((a, b) => (a.parentScore ?? 0) - (b.parentScore ?? 0))[0] ??
-    sourceLocations[0];
+    [...nearbyLocations].sort((a, b) => (a.parentScore ?? 0) - (b.parentScore ?? 0))[0] ?? null;
+
+  if (!hasNearbyResults) {
+    return {
+      hasNearbyResults: false,
+      headline: 'Nothing nearby yet',
+      summaryText: `We haven’t got any parent parking spots within ${NEARBY_RADIUS_MILES} miles of you yet.`,
+      nearbyScore: 0,
+      nearbyHighlights: [],
+      bestNearby: {
+        id: 'none',
+        name: 'No nearby spots yet',
+        parentScore: 0,
+        text: 'Add a missing location to help build coverage nearby.',
+      },
+      worstNearby: {
+        id: 'none',
+        name: 'No nearby spots yet',
+        parentScore: 0,
+        text: 'Add a missing location to help build coverage nearby.',
+      },
+    };
+  }
 
   return {
+    hasNearbyResults: true,
     headline: getHeadline(),
     summaryText: 'Some nearby spots usually have spaces, but others are often taken.',
     nearbyScore,

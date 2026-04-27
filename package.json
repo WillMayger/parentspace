@@ -11,6 +11,7 @@
     "ios:sim": "expo run:ios",
     "prebuild": "expo prebuild",
     "seed:sql": "node scripts/generate-seed-sql.mjs",
+    "seed:upsert": "node scripts/generate-seed-upsert-sql.mjs",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit"
   },
