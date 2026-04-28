@@ -1,4 +1,13 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import {
   colors,
   opacity,
@@ -49,100 +58,112 @@ export function AddSpotDetailsSheet({
   type,
 }: AddSpotDetailsSheetProps) {
   return (
-    <View pointerEvents="box-none" style={[styles.wrapper, { bottom: bottomOffset }]}>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={bottomOffset}
+      pointerEvents="box-none"
+      style={[styles.wrapper, { bottom: bottomOffset }]}
+    >
       <View style={[styles.sheet, { paddingBottom: bottomInset + 12 }]}>
-        <View style={styles.handle} />
+        <ScrollView
+          bounces={false}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.handle} />
 
-        <Text style={styles.title}>Add this spot</Text>
-        <Text style={styles.supportingText}>
-          Add a few details so people know what this place is.
-        </Text>
+          <Text style={styles.title}>Add this spot</Text>
+          <Text style={styles.supportingText}>
+            Add a few details so people know what this place is.
+          </Text>
 
-        <InputField
-          autoCapitalize="words"
-          error={nameError}
-          label="Store name"
-          onChangeText={onNameChange}
-          placeholder="Tesco Extra"
-          value={name}
-        />
+          <InputField
+            autoCapitalize="words"
+            error={nameError}
+            label="Store name"
+            onChangeText={onNameChange}
+            placeholder="Tesco Extra"
+            value={name}
+          />
 
-        <InputField
-          autoCapitalize="words"
-          error={areaError}
-          label="Area"
-          onChangeText={onAreaChange}
-          placeholder="Grove Green"
-          value={area}
-        />
+          <InputField
+            autoCapitalize="words"
+            error={areaError}
+            label="Area"
+            onChangeText={onAreaChange}
+            placeholder="Grove Green"
+            value={area}
+          />
 
-        <View style={styles.field}>
-          <Text style={styles.label}>Type</Text>
+          <View style={styles.field}>
+            <Text style={styles.label}>Type</Text>
 
-          <View style={styles.typeRow}>
-            {typeOptions.map((option) => {
-              const active = option.value === type;
+            <View style={styles.typeRow}>
+              {typeOptions.map((option) => {
+                const active = option.value === type;
 
-              return (
-                <Pressable
-                  accessibilityLabel={`Choose ${option.label}`}
-                  key={option.value}
-                  onPress={() => onTypeChange(option.value)}
-                  style={({ pressed }) => [
-                    styles.typeButton,
-                    active ? styles.typeButtonActive : null,
-                    pressed ? styles.pressed : null,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.typeButtonText,
-                      active ? styles.typeButtonTextActive : null,
+                return (
+                  <Pressable
+                    accessibilityLabel={`Choose ${option.label}`}
+                    key={option.value}
+                    onPress={() => onTypeChange(option.value)}
+                    style={({ pressed }) => [
+                      styles.typeButton,
+                      active ? styles.typeButtonActive : null,
+                      pressed ? styles.pressed : null,
                     ]}
                   >
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                    <Text
+                      style={[
+                        styles.typeButtonText,
+                        active ? styles.typeButtonTextActive : null,
+                      ]}
+                    >
+                      {option.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
-        </View>
 
-        {duplicateWarning ? <Text style={styles.warning}>{duplicateWarning}</Text> : null}
+          {duplicateWarning ? <Text style={styles.warning}>{duplicateWarning}</Text> : null}
 
         <Text style={styles.note}>
-          New spots start with limited data until a few people rate them.
+          New spots start with limited data until someone adds the first rating.
         </Text>
 
-        <View style={styles.actions}>
-          <Pressable
-            accessibilityLabel="Back to pin placement"
-            disabled={isSubmitting}
-            onPress={onBack}
-            style={({ pressed }) => [
-              styles.backButton,
-              pressed && !isSubmitting ? styles.pressed : null,
-              isSubmitting ? styles.disabled : null,
-            ]}
-          >
-            <Text style={styles.backButtonText}>Back</Text>
-          </Pressable>
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityLabel="Back to pin placement"
+              disabled={isSubmitting}
+              onPress={onBack}
+              style={({ pressed }) => [
+                styles.backButton,
+                pressed && !isSubmitting ? styles.pressed : null,
+                isSubmitting ? styles.disabled : null,
+              ]}
+            >
+              <Text style={styles.backButtonText}>Back</Text>
+            </Pressable>
 
-          <Pressable
-            accessibilityLabel="Add spot"
-            disabled={isSubmitting}
-            onPress={onSubmit}
-            style={({ pressed }) => [
-              styles.submitButton,
-              pressed && !isSubmitting ? styles.pressed : null,
-              isSubmitting ? styles.disabled : null,
-            ]}
-          >
-            <Text style={styles.submitButtonText}>{isSubmitting ? 'Adding…' : 'Add spot'}</Text>
-          </Pressable>
-        </View>
+            <Pressable
+              accessibilityLabel="Add spot"
+              disabled={isSubmitting}
+              onPress={onSubmit}
+              style={({ pressed }) => [
+                styles.submitButton,
+                pressed && !isSubmitting ? styles.pressed : null,
+                isSubmitting ? styles.disabled : null,
+              ]}
+            >
+              <Text style={styles.submitButtonText}>{isSubmitting ? 'Adding…' : 'Add spot'}</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -191,6 +212,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 10,
     ...shadows.sheet,
+  },
+  content: {
+    paddingBottom: 4,
   },
   handle: {
     alignSelf: 'center',

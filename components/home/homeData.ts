@@ -44,7 +44,7 @@ const NEARBY_RADIUS_METERS = NEARBY_RADIUS_MILES * METERS_PER_MILE;
 
 function getHighlightSummary(location: ParkingLocation): string {
   if (location.status === 'unknown') {
-    return 'Still waiting for a few ratings';
+    return 'Still waiting for the first rating';
   }
 
   if (location.status === 'good') {

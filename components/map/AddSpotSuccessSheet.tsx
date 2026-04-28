@@ -17,7 +17,7 @@ export function AddSpotSuccessSheet({
       <View style={[styles.card, { bottom: bottomInset + 18 }]}>
         <Text style={styles.title}>Spot added</Text>
         <Text style={styles.body}>
-          It’ll show as a new spot until it has a few ratings.
+          It’ll show as a new spot until it gets its first rating.
         </Text>
 
         <View style={styles.actions}>

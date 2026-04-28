@@ -73,12 +73,12 @@ export function LocationBottomSheet({
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, gestureState) =>
-          Math.abs(gestureState.dy) > 6 && Math.abs(gestureState.dy) > Math.abs(gestureState.dx),
+          Math.abs(gestureState.dy) > 4 && Math.abs(gestureState.dy) > Math.abs(gestureState.dx),
         onPanResponderMove: (_, gestureState) => {
           dragY.setValue(Math.max(0, gestureState.dy));
         },
         onPanResponderRelease: (_, gestureState) => {
-          if (gestureState.dy > 80 || gestureState.vy > 0.9) {
+          if (gestureState.dy > 60 || gestureState.vy > 0.75) {
             Animated.timing(dragY, {
               duration: 140,
               toValue: 320,
@@ -131,39 +131,41 @@ export function LocationBottomSheet({
     >
       {location ? (
         <View style={[styles.sheet, { paddingBottom: Math.max(bottomInset, 8) }]}>
-          <View {...panResponder.panHandlers} style={styles.dragHandleArea}>
-            <View style={styles.handle} />
-          </View>
-
-          <View style={styles.headerRow}>
-            <View style={styles.titleWrap}>
-              <Text style={styles.storeName}>{location.name}</Text>
-              <Text numberOfLines={1} style={styles.subtitle}>
-                {location.subtitle}
-              </Text>
+          <View {...panResponder.panHandlers} style={styles.grabArea}>
+            <View style={styles.dragHandleArea}>
+              <View style={styles.handle} />
             </View>
 
-            <View
-              style={[
-                styles.statusPill,
-                { backgroundColor: statusColors[location.status] },
-              ]}
-            >
-              <Text style={styles.statusPillText}>{getStatusLabel(location.status)}</Text>
-            </View>
-          </View>
-
-          <View style={styles.summaryBlock}>
-            <Text style={styles.summaryText}>{getSummaryFromStatus(location.status)}</Text>
-
-            <View style={styles.metricRow}>
-              <View style={styles.metricCard}>
-                <Text style={styles.metricLabel}>Parent space availability</Text>
-                <Text style={styles.metricValue}>{getScoreText(location.parentScore)}</Text>
+            <View style={styles.headerRow}>
+              <View style={styles.titleWrap}>
+                <Text style={styles.storeName}>{location.name}</Text>
+                <Text numberOfLines={1} style={styles.subtitle}>
+                  {location.subtitle}
+                </Text>
               </View>
-              <View style={styles.metricCard}>
-                <Text style={styles.metricLabel}>Recent ratings</Text>
-                <Text style={styles.metricValue}>{location.recentRatings}</Text>
+
+              <View
+                style={[
+                  styles.statusPill,
+                  { backgroundColor: statusColors[location.status] },
+                ]}
+              >
+                <Text style={styles.statusPillText}>{getStatusLabel(location.status)}</Text>
+              </View>
+            </View>
+
+            <View style={styles.summaryBlock}>
+              <Text style={styles.summaryText}>{getSummaryFromStatus(location.status)}</Text>
+
+              <View style={styles.metricRow}>
+                <View style={styles.metricCard}>
+                  <Text style={styles.metricLabel}>Parent space availability</Text>
+                  <Text style={styles.metricValue}>{getScoreText(location.parentScore)}</Text>
+                </View>
+                <View style={styles.metricCard}>
+                  <Text style={styles.metricLabel}>Recent ratings</Text>
+                  <Text style={styles.metricValue}>{location.recentRatings}</Text>
+                </View>
               </View>
             </View>
           </View>
@@ -264,6 +266,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 8,
     ...shadows.sheet,
+  },
+  grabArea: {
+    paddingBottom: 4,
   },
   dragHandleArea: {
     alignItems: 'center',

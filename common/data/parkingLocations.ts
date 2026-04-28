@@ -11,8 +11,13 @@ import {
 type ParkingLocationRow = Database['public']['Tables']['parking_locations']['Row']
 type ParkingLocationFlagTotalRow = Database['public']['Views']['parking_location_flag_totals']['Row']
 const HIDE_LOCATION_FLAG_THRESHOLD = 3
+const MIN_RATINGS_FOR_LIVE = 1
 
 function mapLocationRow(row: ParkingLocationRow): ParkingLocation {
+  const hasEnoughRatings = row.recent_ratings >= MIN_RATINGS_FOR_LIVE
+  const derivedStatus =
+    hasEnoughRatings && row.parent_score !== null ? getStatusFromScore(row.parent_score) : 'unknown'
+
   return {
     bestTime: row.best_time,
     createdAt: row.created_at,
@@ -23,11 +28,11 @@ function mapLocationRow(row: ParkingLocationRow): ParkingLocation {
     name: row.name,
     parentScore: row.parent_score,
     recentRatings: row.recent_ratings,
-    status: row.status,
+    status: hasEnoughRatings ? derivedStatus : 'unknown',
     subtitle: row.subtitle,
     trend: row.trend,
     type: row.type,
-    verificationStatus: row.verification_status,
+    verificationStatus: hasEnoughRatings ? 'live' : 'pending',
     worstTime: row.worst_time,
   }
 }
@@ -106,7 +111,7 @@ export async function submitParkingRating(
     0,
     Math.min(100, (location.parentScore ?? 50) + getRatingDelta(rating))
   )
-  const hasEnoughRatings = nextRecentRatings >= 3
+  const hasEnoughRatings = nextRecentRatings >= MIN_RATINGS_FOR_LIVE
 
   const { data, error } = await supabase
     .from('parking_locations')

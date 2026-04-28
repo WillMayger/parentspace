@@ -60,6 +60,16 @@ function createRegion(
   };
 }
 
+function createLocationFocusRegion(location: {
+  latitude: number;
+  longitude: number;
+}): Region {
+  return createRegion(location, {
+    latitudeDelta: 0.02,
+    longitudeDelta: 0.02,
+  });
+}
+
 export default function MapScreen() {
   const params = useLocalSearchParams<{ locationId?: string | string[]; startAdd?: string | string[] }>();
   const router = useRouter();
@@ -484,6 +494,14 @@ export default function MapScreen() {
     setSelectedLocationId(null);
   }
 
+  function focusLocation(location: Pick<ParkingLocation, 'id' | 'latitude' | 'longitude'>) {
+    const targetRegion = createLocationFocusRegion(location);
+
+    setSelectedLocationId(location.id);
+    setMapRegion(targetRegion);
+    mapRef.current?.animateToRegion(targetRegion, 250);
+  }
+
   async function handleReportLocation(reason: LocationFlagReason) {
     if (!selectedLocation || reportedLocationIds.includes(selectedLocation.id)) {
       return;
@@ -621,7 +639,7 @@ export default function MapScreen() {
         location_type: newLocation.type,
         verification_status: newLocation.verificationStatus,
       });
-      setSelectedLocationId(newLocation.id);
+      focusLocation(newLocation);
       setConfirmationMessage(null);
       setAddStage('success');
     } finally {
@@ -750,15 +768,29 @@ export default function MapScreen() {
         <AddSpotSuccessSheet
           bottomInset={adReservedHeight}
           onAddRating={() => {
+            const newLocation = selectedLocationId
+              ? locations.find((location) => location.id === selectedLocationId) ?? null
+              : null;
+
             trackEvent(eventNames.addSpotSuccessAddRatingTapped, {
               location_id: selectedLocationId,
             });
+            if (newLocation) {
+              focusLocation(newLocation);
+            }
             handleCloseSuccessState();
           }}
           onViewOnMap={() => {
+            const newLocation = selectedLocationId
+              ? locations.find((location) => location.id === selectedLocationId) ?? null
+              : null;
+
             trackEvent(eventNames.addSpotSuccessViewOnMapTapped, {
               location_id: selectedLocationId,
             });
+            if (newLocation) {
+              focusLocation(newLocation);
+            }
             handleCloseSuccessState();
           }}
         />
